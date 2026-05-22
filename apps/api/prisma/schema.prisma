@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  telegramId   String?  @unique
+  role         UserRole @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campaigns    Campaign[]
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPERADMIN
+}
+
+model TelegramGroup {
+  id         String    @id @default(cuid())
+  chatId     String    @unique
+  title      String
+  username   String?
+  type       GroupType
+  isActive   Boolean   @default(true)
+  lastSeenAt DateTime?
+  minIntervalMinutes Int @default(0)
+  lastMessageAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  campaigns  Campaign[]
+  deliveries CampaignDelivery[]
+
+  @@index([isActive])
+  @@index([chatId])
+  @@index([lastMessageAt])
+}
+
+enum GroupType {
+  GROUP
+  SUPERGROUP
+  CHANNEL
+}
+
+model Campaign {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  name           String
+  status         CampaignStatus @default(DRAFT)
+  messageText    String         @db.Text
+  mediaFileId    String?
+  mediaType      MediaType?
+  buttonText     String?
+  buttonUrl      String?
+  parseMode      ParseMode?
+
+  targetGroupId  String
+  targetGroup    TelegramGroup  @relation(fields: [targetGroupId], references: [id])
+
+  intervalMinutes Int
+  startAt         DateTime
+  endAt           DateTime?
+  maxSends        Int?
+
+  sentCount      Int       @default(0)
+  lastSentAt     DateTime?
+  nextSendAt     DateTime?
+
+  createdByAdminId String
+  createdByAdmin   User      @relation(fields: [createdByAdminId], references: [id])
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  deliveries     CampaignDelivery[]
+
+  @@index([status, nextSendAt, startAt, endAt])
+  @@index([code])
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+  ERROR
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum ParseMode {
+  NONE
+  MARKDOWN
+  HTML
+}
+
+model CampaignDelivery {
+  id               String        @id @default(cuid())
+  campaignId       String
+  campaign         Campaign      @relation(fields: [campaignId], references: [id])
+  groupId          String
+  group            TelegramGroup @relation(fields: [groupId], references: [id])
+
+  telegramMessageId String?
+  status           DeliveryStatus @default(QUEUED)
+  errorMessage     String?
+
+  scheduledFor     DateTime
+  sentAt           DateTime?
+
+  idempotencyKey   String   @unique
+
+  createdAt        DateTime      @default(now())
+
+  @@unique([campaignId, scheduledFor])
+  @@index([campaignId, scheduledFor])
+  @@index([status])
+  @@index([scheduledFor])
+  @@index([idempotencyKey])
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model SchedulerLock {
+  id          String   @id @default(cuid())
+  lockKey     String   @unique
+  lockedUntil DateTime
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([lockKey])
+  @@index([lockedUntil])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}

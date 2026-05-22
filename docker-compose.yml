@@ -1,0 +1,36 @@
+name: ppreklambildiri
+
+services:
+  postgres:
+    container_name: ppreklambildiri_db
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ppreklambildiri
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5442:5432"
+    volumes:
+      - ppreklambildiri_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ppreklambildiri"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    container_name: ppreklambildiri_redis
+    image: redis:7-alpine
+    ports:
+      - "6382:6379"
+    volumes:
+      - ppreklambildiri_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ppreklambildiri_pgdata:
+  ppreklambildiri_redisdata:

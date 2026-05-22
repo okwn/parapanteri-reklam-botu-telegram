@@ -1,0 +1,29 @@
+{
+  "name": "ppreklambildiri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "start": "pnpm -r start",
+    "db:generate": "pnpm --filter api exec prisma generate --schema=../../prisma/schema.prisma",
+    "db:migrate": "pnpm --filter api exec prisma migrate dev --schema=../../prisma/schema.prisma",
+    "db:seed": "pnpm --filter api prisma db seed",
+    "doctor": "pnpm --filter api tsx scripts/doctor.ts",
+    "check-env": "pnpm --filter api tsx scripts/check-env.ts",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prisma": "^5.22.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0"
+  }
+}
